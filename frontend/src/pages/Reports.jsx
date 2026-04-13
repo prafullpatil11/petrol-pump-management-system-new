@@ -16,9 +16,15 @@ const Reports = () => {
   const [month, setMonth] = useState(now.getMonth() + 1);
   const [year, setYear] = useState(now.getFullYear());
 
+  const handleTabChange = (key) => {
+    setReport(null);
+    setReportType(key);
+  };
+
   const fetchReport = async () => {
     setLoading(true);
     setError('');
+    setReport(null);
     try {
       const res = await api.get(`/sales/reports?type=${reportType}&month=${month}&year=${year}`);
       setReport(res.data.data.report);
@@ -62,7 +68,7 @@ const Reports = () => {
             { key: 'fuel', label: '⛽ By Fuel' },
             { key: 'staff', label: '👥 By Staff' },
           ].map((t) => (
-            <button key={t.key} onClick={() => setReportType(t.key)} style={tabStyle(reportType === t.key)}>
+            <button key={t.key} onClick={() => handleTabChange(t.key)} style={tabStyle(reportType === t.key)}>
               {t.label}
             </button>
           ))}
