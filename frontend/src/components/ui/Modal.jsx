@@ -6,6 +6,11 @@ import { CloseIcon } from '../Icons';
  */
 const Modal = ({ isOpen, onClose, title, subtitle, children, maxWidth = 440 }) => {
   const dialogRef = useRef(null);
+  const onCloseRef = useRef(onClose);
+
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -15,7 +20,7 @@ const Modal = ({ isOpen, onClose, title, subtitle, children, maxWidth = 440 }) =
 
     const handleKeyDown = (e) => {
       if (e.key === 'Escape') {
-        onClose();
+        onCloseRef.current();
       }
     };
 
@@ -26,7 +31,7 @@ const Modal = ({ isOpen, onClose, title, subtitle, children, maxWidth = 440 }) =
         previousFocus.focus();
       }
     };
-  }, [isOpen, onClose]);
+  }, [isOpen]);
 
   if (!isOpen) return null;
 
