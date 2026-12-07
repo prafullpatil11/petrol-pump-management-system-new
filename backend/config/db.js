@@ -12,11 +12,20 @@ const connectDB = async () => {
     return cached.conn;
   }
 
+  if (!process.env.MONGODB_URI) {
+    console.error('MongoDB Connection Error: MONGODB_URI environment variable is not defined.');
+    process.exit(1);
+  }
+
   if (!cached.promise) {
-    cached.promise = mongoose.connect(process.env.MONGODB_URI).then((m) => {
-      console.log(`MongoDB Connected: ${m.connection.host}`);
-      return m;
-    });
+    cached.promise = mongoose
+      .connect(process.env.MONGODB_URI, {
+        dbName: 'petrol_pump_db',
+      })
+      .then((m) => {
+        console.log(`MongoDB Connected: ${m.connection.host} (DB: ${m.connection.name})`);
+        return m;
+      });
   }
 
   try {

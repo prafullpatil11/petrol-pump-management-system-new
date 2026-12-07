@@ -15,14 +15,31 @@ const app = express();
 connectDB();
 
 // ---- Middleware ----
+const allowedOrigins = (process.env.CORS_ORIGINS || '')
+  .split(',')
+  .map((origin) => origin.trim().replace(/\/+$/, ''))
+  .filter(Boolean);
+
 app.use(cors({
   origin: function (origin, callback) {
-    // Allow requests with no origin (mobile apps, curl, etc.)
+    // Allow requests with no origin (health checks, mobile apps, curl, etc.)
     if (!origin) return callback(null, true);
-    // Allow any localhost port
-    if (/^http:\/\/localhost(:\d+)?$/.test(origin)) {
+
+    const normalizedOrigin = origin.replace(/\/+$/, '');
+
+    // Allow configured production origins
+    if (allowedOrigins.includes(normalizedOrigin)) {
       return callback(null, true);
     }
+
+    // Allow localhost during development
+    if (
+      process.env.NODE_ENV !== 'production' &&
+      /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(normalizedOrigin)
+    ) {
+      return callback(null, true);
+    }
+
     callback(new Error('Not allowed by CORS'));
   },
   credentials: true,
