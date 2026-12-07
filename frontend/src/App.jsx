@@ -1,4 +1,5 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { ThemeProvider } from './context/ThemeContext';
 import { AuthProvider } from './context/AuthContext';
 import ProtectedRoute from './components/ProtectedRoute';
 import Layout from './components/Layout';
@@ -12,32 +13,34 @@ import StaffManagement from './pages/StaffManagement';
 
 function App() {
   return (
-    <AuthProvider>
-      <BrowserRouter>
-        <Routes>
-          {/* Public */}
-          <Route path="/login" element={<Login />} />
-          <Route path="/" element={<Navigate to="/dashboard" replace />} />
+    <ThemeProvider>
+      <AuthProvider>
+        <BrowserRouter>
+          <Routes>
+            {/* Public */}
+            <Route path="/login" element={<Login />} />
+            <Route path="/" element={<Navigate to="/dashboard" replace />} />
 
-          {/* Protected — all logged-in users */}
-          <Route element={<ProtectedRoute />}>
-            <Route element={<Layout><Dashboard /></Layout>} path="/dashboard" />
-            <Route element={<Layout><NewSale /></Layout>} path="/sales/new" />
-            <Route element={<Layout><SalesHistory /></Layout>} path="/sales" />
-          </Route>
+            {/* Protected — all logged-in users */}
+            <Route element={<ProtectedRoute />}>
+              <Route element={<Layout><Dashboard /></Layout>} path="/dashboard" />
+              <Route element={<Layout><NewSale /></Layout>} path="/sales/new" />
+              <Route element={<Layout><SalesHistory /></Layout>} path="/sales" />
+            </Route>
 
-          {/* Admin only */}
-          <Route element={<ProtectedRoute adminOnly />}>
-            <Route element={<Layout><FuelManagement /></Layout>} path="/fuel" />
-            <Route element={<Layout><Reports /></Layout>} path="/reports" />
-            <Route element={<Layout><StaffManagement /></Layout>} path="/staff" />
-          </Route>
+            {/* Admin only */}
+            <Route element={<ProtectedRoute adminOnly />}>
+              <Route element={<Layout><FuelManagement /></Layout>} path="/fuel" />
+              <Route element={<Layout><Reports /></Layout>} path="/reports" />
+              <Route element={<Layout><StaffManagement /></Layout>} path="/staff" />
+            </Route>
 
-          {/* Catch all */}
-          <Route path="*" element={<Navigate to="/dashboard" replace />} />
-        </Routes>
-      </BrowserRouter>
-    </AuthProvider>
+            {/* Catch all */}
+            <Route path="*" element={<Navigate to="/dashboard" replace />} />
+          </Routes>
+        </BrowserRouter>
+      </AuthProvider>
+    </ThemeProvider>
   );
 }
 

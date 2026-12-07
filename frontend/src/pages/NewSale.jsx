@@ -1,6 +1,21 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../utils/api';
+import {
+  SalesIcon,
+  ReceiptIcon,
+  DownloadIcon,
+  CheckCircleIcon,
+  AlertIcon,
+  FuelIcon,
+} from '../components/Icons';
+import Badge from '../components/ui/Badge';
+
+const getFuelBadgeVariant = (fuelName) => {
+  if (fuelName === 'Petrol') return 'primary';
+  if (fuelName === 'Diesel') return 'success';
+  return 'warning';
+};
 
 const NewSale = () => {
   const navigate = useNavigate();
@@ -81,64 +96,92 @@ const NewSale = () => {
     }
   };
 
-  const inputStyle = {
-    width: '100%', padding: '11px 14px', border: '1.5px solid #e2e8f0',
-    borderRadius: 8, fontSize: 14, outline: 'none', boxSizing: 'border-box',
-    color: '#2d3748', background: '#fff',
-  };
-
-  const labelStyle = { display: 'block', fontSize: 13, fontWeight: 600, color: '#4a5568', marginBottom: 6 };
-
   // Success screen
   if (success) {
     return (
-      <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: 400 }}>
-        <div style={{
-          background: '#fff', borderRadius: 16, padding: '40px 36px', maxWidth: 420, width: '100%',
-          boxShadow: '0 4px 20px rgba(0,0,0,0.1)', textAlign: 'center',
-        }}>
-          <div style={{ fontSize: 56, marginBottom: 12 }}>✅</div>
-          <h2 style={{ color: '#276749', fontSize: 20, fontWeight: 700 }}>Sale Recorded!</h2>
-          <p style={{ color: '#718096', fontSize: 14, marginBottom: 24 }}>Transaction completed successfully</p>
+      <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: 420 }}>
+        <div className="ui-card" style={{ padding: '32px', maxWidth: 440, width: '100%', textAlign: 'center', boxShadow: 'var(--shadow-lg)' }}>
+          <div style={{
+            width: 56, height: 56, borderRadius: '50%', margin: '0 auto 14px',
+            backgroundColor: 'var(--success-soft)', color: 'var(--success)',
+            display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+          }}>
+            <CheckCircleIcon size={28} />
+          </div>
+          <h2 style={{ color: 'var(--text-primary)', fontSize: 20, fontWeight: 700, margin: 0 }}>
+            Sale Recorded!
+          </h2>
+          <p style={{ color: 'var(--text-muted)', fontSize: 13.5, margin: '6px 0 22px' }}>
+            Transaction completed successfully
+          </p>
 
-          <div style={{ background: '#f7fafc', borderRadius: 10, padding: 20, textAlign: 'left', marginBottom: 24 }}>
-            {[
-              ['Bill Number', success.billNumber],
-              ['Fuel', success.fuelName],
-              ['Quantity', `${success.quantity} L`],
-              ['Rate', `₹${success.pricePerLiter}/L`],
-              ['Payment', success.paymentMethod?.toUpperCase()],
-            ].map(([k, v]) => (
-              <div key={k} style={{ display: 'flex', justifyContent: 'space-between', padding: '6px 0', borderBottom: '1px solid #e2e8f0', fontSize: 13 }}>
-                <span style={{ color: '#718096' }}>{k}</span>
-                <span style={{ color: '#2d3748', fontWeight: 600 }}>{v}</span>
-              </div>
-            ))}
-            <div style={{ display: 'flex', justifyContent: 'space-between', padding: '10px 0 0', fontSize: 16, fontWeight: 700 }}>
-              <span style={{ color: '#1a3c5e' }}>Total Amount</span>
-              <span style={{ color: '#1a3c5e' }}>₹{success.totalAmount.toFixed(2)}</span>
+          <div className="sale-summary-well" style={{ textAlign: 'left', marginBottom: 22 }}>
+            <div className="sale-receipt-row">
+              <span style={{ color: 'var(--text-muted)' }}>Bill Number</span>
+              <span className="ui-mono" style={{ color: 'var(--accent-primary)', fontWeight: 600 }}>
+                {success.billNumber}
+              </span>
+            </div>
+            <div className="sale-receipt-row">
+              <span style={{ color: 'var(--text-muted)' }}>Fuel</span>
+              <Badge variant={getFuelBadgeVariant(success.fuelName)}>{success.fuelName}</Badge>
+            </div>
+            <div className="sale-receipt-row">
+              <span style={{ color: 'var(--text-muted)' }}>Quantity</span>
+              <span className="ui-tabular" style={{ color: 'var(--text-primary)', fontWeight: 600 }}>
+                {success.quantity} L
+              </span>
+            </div>
+            <div className="sale-receipt-row">
+              <span style={{ color: 'var(--text-muted)' }}>Rate</span>
+              <span className="ui-tabular" style={{ color: 'var(--text-primary)', fontWeight: 600 }}>
+                ₹{success.pricePerLiter}/L
+              </span>
+            </div>
+            <div className="sale-receipt-row">
+              <span style={{ color: 'var(--text-muted)' }}>Payment</span>
+              <Badge variant="neutral">{success.paymentMethod?.toUpperCase()}</Badge>
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', paddingTop: 12, marginTop: 4, borderTop: '1px solid var(--border-strong)' }}>
+              <span style={{ color: 'var(--text-primary)', fontSize: 14, fontWeight: 600 }}>Total Amount</span>
+              <span className="ui-tabular" style={{ color: 'var(--text-primary)', fontSize: 20, fontWeight: 700 }}>
+                ₹{success.totalAmount.toFixed(2)}
+              </span>
             </div>
           </div>
 
           <div style={{ display: 'flex', gap: 10 }}>
             <button
+              type="button"
               onClick={() => handleDownloadBill(success._id)}
-              style={{ flex: 1, padding: '12px', background: 'linear-gradient(135deg, #1a3c5e, #2b6cb0)', color: '#fff', border: 'none', borderRadius: 8, cursor: 'pointer', fontWeight: 600, fontSize: 14 }}
+              className="ui-button ui-button-primary"
+              style={{ flex: 1 }}
             >
-              📄 Download Bill
+              <DownloadIcon size={16} />
+              <span>Download Bill</span>
             </button>
             <button
-              onClick={() => { setSuccess(null); setForm({ fuelType: '', quantity: '', customerName: '', vehicleNumber: '', paymentMethod: 'cash' }); setTotalAmount(0); setSelectedFuel(null); }}
-              style={{ flex: 1, padding: '12px', background: '#edf2f7', color: '#4a5568', border: 'none', borderRadius: 8, cursor: 'pointer', fontWeight: 600, fontSize: 14 }}
+              type="button"
+              onClick={() => {
+                setSuccess(null);
+                setForm({ fuelType: '', quantity: '', customerName: '', vehicleNumber: '', paymentMethod: 'cash' });
+                setTotalAmount(0);
+                setSelectedFuel(null);
+              }}
+              className="ui-button ui-button-secondary"
+              style={{ flex: 1 }}
             >
               New Sale
             </button>
           </div>
           <button
+            type="button"
             onClick={() => navigate('/sales')}
-            style={{ width: '100%', marginTop: 10, padding: '10px', background: 'none', color: '#2b6cb0', border: '1.5px solid #2b6cb0', borderRadius: 8, cursor: 'pointer', fontWeight: 600, fontSize: 13 }}
+            className="ui-button ui-button-ghost"
+            style={{ width: '100%', marginTop: 10, border: '1px solid var(--border-subtle)' }}
           >
-            View All Sales
+            <ReceiptIcon size={15} />
+            <span>View All Sales</span>
           </button>
         </div>
       </div>
@@ -146,122 +189,201 @@ const NewSale = () => {
   }
 
   return (
-    <div style={{ maxWidth: 640, margin: '0 auto' }}>
-      <div style={{ marginBottom: 24 }}>
-        <h1 style={{ color: '#1a202c', fontSize: 22, fontWeight: 700, margin: 0 }}>🛒 New Sale Entry</h1>
-        <p style={{ color: '#718096', fontSize: 13, marginTop: 4 }}>Record a new fuel sale transaction</p>
+    <div>
+      <div className="page-header">
+        <div>
+          <h1 className="page-title">New Sale Entry</h1>
+          <p className="page-subtitle">Record a new fuel sale transaction</p>
+        </div>
       </div>
 
       {error && (
-        <div style={{ background: '#fff5f5', border: '1px solid #fc8181', color: '#c53030', borderRadius: 8, padding: '10px 16px', marginBottom: 16, fontSize: 13 }}>
-          ⚠️ {error}
+        <div className="auth-alert" role="alert">
+          <AlertIcon size={16} style={{ flexShrink: 0 }} />
+          <span>{error}</span>
         </div>
       )}
 
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
-        {/* Form */}
-        <div style={{ gridColumn: '1 / -1' }}>
-          <div style={{ background: '#fff', borderRadius: 12, padding: '24px', boxShadow: '0 2px 8px rgba(0,0,0,0.07)' }}>
-            <form onSubmit={handleSubmit}>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
-                {/* Fuel Type */}
-                <div style={{ gridColumn: '1 / -1' }}>
-                  <label style={labelStyle}>Fuel Type *</label>
-                  <select name="fuelType" value={form.fuelType} onChange={handleChange} required style={inputStyle}>
-                    <option value="">-- Select Fuel --</option>
-                    {fuels.map((f) => (
-                      <option key={f._id} value={f._id} disabled={f.stock < 0.1}>
-                        {f.name} — ₹{f.pricePerLiter}/L (Stock: {f.stock.toFixed(1)} L)
-                      </option>
-                    ))}
-                  </select>
-                </div>
+      <div className="sale-layout">
+        {/* Main Sale Form */}
+        <div className="ui-card ui-card-padded">
+          <form onSubmit={handleSubmit}>
+            <div className="sale-form-grid">
+              {/* Fuel Type */}
+              <div className="sale-full-span">
+                <label htmlFor="sale-fuel" className="ui-label">Fuel Type *</label>
+                <select
+                  id="sale-fuel"
+                  name="fuelType"
+                  value={form.fuelType}
+                  onChange={handleChange}
+                  required
+                  className="ui-select"
+                >
+                  <option value="">-- Select Fuel --</option>
+                  {fuels.map((f) => (
+                    <option key={f._id} value={f._id} disabled={f.stock < 0.1}>
+                      {f.name} — ₹{f.pricePerLiter}/L (Stock: {f.stock.toFixed(1)} L)
+                    </option>
+                  ))}
+                </select>
+              </div>
 
-                {/* Quantity */}
-                <div>
-                  <label style={labelStyle}>Quantity (Liters) *</label>
-                  <input
-                    type="number" name="quantity" min="0.1" step="0.1"
-                    value={form.quantity} onChange={handleChange}
-                    placeholder="e.g. 10.5" style={inputStyle} required
-                  />
-                  {selectedFuel && (
-                    <p style={{ color: '#718096', fontSize: 11, marginTop: 4 }}>
-                      Max available: {selectedFuel.stock.toFixed(1)} L
-                    </p>
-                  )}
-                </div>
+              {/* Quantity */}
+              <div>
+                <label htmlFor="sale-quantity" className="ui-label">Quantity (Liters) *</label>
+                <input
+                  id="sale-quantity"
+                  type="number"
+                  name="quantity"
+                  min="0.1"
+                  step="0.1"
+                  value={form.quantity}
+                  onChange={handleChange}
+                  placeholder="e.g. 10.5"
+                  className="ui-input ui-tabular"
+                  required
+                />
+                {selectedFuel && (
+                  <p className="ui-tabular" style={{ color: 'var(--text-muted)', fontSize: 12, margin: '6px 0 0' }}>
+                    Max available: {selectedFuel.stock.toFixed(1)} L
+                  </p>
+                )}
+              </div>
 
-                {/* Total (read-only) */}
-                <div>
-                  <label style={labelStyle}>Total Amount</label>
-                  <div style={{
-                    padding: '11px 14px', background: '#f7fafc', border: '1.5px solid #e2e8f0',
-                    borderRadius: 8, fontSize: 18, fontWeight: 700, color: '#1a3c5e',
-                  }}>
-                    ₹{totalAmount.toFixed(2)}
-                  </div>
-                </div>
-
-                {/* Customer */}
-                <div>
-                  <label style={labelStyle}>Customer Name</label>
-                  <input type="text" name="customerName" value={form.customerName} onChange={handleChange}
-                    placeholder="Walk-in Customer" style={inputStyle} />
-                </div>
-
-                {/* Vehicle */}
-                <div>
-                  <label style={labelStyle}>Vehicle Number</label>
-                  <input type="text" name="vehicleNumber" value={form.vehicleNumber} onChange={handleChange}
-                    placeholder="e.g. MH01AB1234" style={inputStyle} />
-                </div>
-
-                {/* Payment */}
-                <div style={{ gridColumn: '1 / -1' }}>
-                  <label style={labelStyle}>Payment Method</label>
-                  <div style={{ display: 'flex', gap: 12 }}>
-                    {['cash', 'card', 'upi'].map((pm) => (
-                      <label key={pm} style={{
-                        flex: 1, padding: '10px', border: `2px solid ${form.paymentMethod === pm ? '#2b6cb0' : '#e2e8f0'}`,
-                        borderRadius: 8, cursor: 'pointer', textAlign: 'center', fontSize: 13, fontWeight: 600,
-                        color: form.paymentMethod === pm ? '#2b6cb0' : '#718096',
-                        background: form.paymentMethod === pm ? '#ebf8ff' : '#fff',
-                        transition: 'all 0.15s',
-                      }}>
-                        <input type="radio" name="paymentMethod" value={pm} checked={form.paymentMethod === pm}
-                          onChange={handleChange} style={{ display: 'none' }} />
-                        {pm === 'cash' ? '💵' : pm === 'card' ? '💳' : '📱'} {pm.toUpperCase()}
-                      </label>
-                    ))}
-                  </div>
+              {/* Total (read-only) */}
+              <div>
+                <label className="ui-label">Total Amount</label>
+                <div className="sale-total-display ui-tabular">
+                  ₹{totalAmount.toFixed(2)}
                 </div>
               </div>
 
-              {/* Summary bar */}
-              {selectedFuel && form.quantity && (
-                <div style={{
-                  marginTop: 20, padding: '14px 18px', background: '#ebf8ff',
-                  borderRadius: 8, border: '1px solid #90cdf4', display: 'flex', justifyContent: 'space-between', alignItems: 'center',
-                }}>
-                  <div style={{ fontSize: 13, color: '#2b6cb0' }}>
-                    <strong>{form.quantity} L</strong> × ₹{selectedFuel.pricePerLiter}
-                  </div>
-                  <div style={{ fontSize: 18, fontWeight: 700, color: '#1a3c5e' }}>= ₹{totalAmount.toFixed(2)}</div>
+              {/* Customer */}
+              <div>
+                <label htmlFor="sale-customer" className="ui-label">Customer Name</label>
+                <input
+                  id="sale-customer"
+                  type="text"
+                  name="customerName"
+                  value={form.customerName}
+                  onChange={handleChange}
+                  placeholder="Walk-in Customer"
+                  className="ui-input"
+                />
+              </div>
+
+              {/* Vehicle */}
+              <div>
+                <label htmlFor="sale-vehicle" className="ui-label">Vehicle Number</label>
+                <input
+                  id="sale-vehicle"
+                  type="text"
+                  name="vehicleNumber"
+                  value={form.vehicleNumber}
+                  onChange={handleChange}
+                  placeholder="e.g. MH01AB1234"
+                  className="ui-input ui-mono"
+                />
+              </div>
+
+              {/* Payment */}
+              <div className="sale-full-span">
+                <span className="ui-label">Payment Method</span>
+                <div className="sale-pm-grid">
+                  {['cash', 'card', 'upi'].map((pm) => (
+                    <label
+                      key={pm}
+                      className={`sale-pm-option ${form.paymentMethod === pm ? 'active' : ''}`.trim()}
+                    >
+                      <input
+                        type="radio"
+                        name="paymentMethod"
+                        value={pm}
+                        checked={form.paymentMethod === pm}
+                        onChange={handleChange}
+                        style={{ display: 'none' }}
+                      />
+                      <span>{pm.toUpperCase()}</span>
+                    </label>
+                  ))}
                 </div>
+              </div>
+            </div>
+
+            <div style={{ marginTop: 24, display: 'flex', gap: 12 }}>
+              <button
+                type="button"
+                onClick={() => navigate('/dashboard')}
+                className="ui-button ui-button-secondary"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={submitting}
+                className="ui-button ui-button-primary"
+                style={{ flex: 1, padding: '11px 16px' }}
+              >
+                <SalesIcon size={16} />
+                <span>{submitting ? 'Processing...' : 'Record Sale'}</span>
+              </button>
+            </div>
+          </form>
+        </div>
+
+        {/* Live Calculation Summary Card */}
+        <div className="ui-card ui-card-padded">
+          <div className="dash-section-header" style={{ marginBottom: 14 }}>
+            <h3 className="dash-section-title">
+              <FuelIcon size={17} style={{ color: 'var(--accent-primary)' }} />
+              <span>Transaction Summary</span>
+            </h3>
+          </div>
+
+          <div className="sale-summary-well">
+            <div className="sale-receipt-row">
+              <span style={{ color: 'var(--text-muted)' }}>Selected Fuel</span>
+              {selectedFuel ? (
+                <Badge variant={getFuelBadgeVariant(selectedFuel.name)}>{selectedFuel.name}</Badge>
+              ) : (
+                <span style={{ color: 'var(--text-muted)' }}>—</span>
               )}
+            </div>
+            <div className="sale-receipt-row">
+              <span style={{ color: 'var(--text-muted)' }}>Rate per Liter</span>
+              <span className="ui-tabular" style={{ color: 'var(--text-primary)', fontWeight: 600 }}>
+                {selectedFuel ? `₹${selectedFuel.pricePerLiter}/L` : '—'}
+              </span>
+            </div>
+            <div className="sale-receipt-row">
+              <span style={{ color: 'var(--text-muted)' }}>Quantity</span>
+              <span className="ui-tabular" style={{ color: 'var(--text-primary)', fontWeight: 600 }}>
+                {form.quantity ? `${form.quantity} L` : '0.0 L'}
+              </span>
+            </div>
+            <div className="sale-receipt-row">
+              <span style={{ color: 'var(--text-muted)' }}>Payment</span>
+              <Badge variant="neutral">{form.paymentMethod.toUpperCase()}</Badge>
+            </div>
+          </div>
 
-              <div style={{ marginTop: 24, display: 'flex', gap: 12 }}>
-                <button type="button" onClick={() => navigate('/dashboard')}
-                  style={{ padding: '12px 24px', background: '#edf2f7', color: '#4a5568', border: 'none', borderRadius: 8, cursor: 'pointer', fontWeight: 600 }}>
-                  Cancel
-                </button>
-                <button type="submit" disabled={submitting}
-                  style={{ flex: 1, padding: '12px', background: 'linear-gradient(135deg, #1a3c5e, #2b6cb0)', color: '#fff', border: 'none', borderRadius: 8, cursor: 'pointer', fontWeight: 700, fontSize: 15 }}>
-                  {submitting ? 'Processing...' : '✅ Record Sale'}
-                </button>
-              </div>
-            </form>
+          <div style={{
+            marginTop: 16,
+            padding: '16px',
+            borderRadius: 'var(--radius-md)',
+            backgroundColor: 'var(--accent-soft)',
+            border: '1px solid var(--border-subtle)',
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'baseline',
+          }}>
+            <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-secondary)' }}>
+              Payable Total
+            </span>
+            <span className="ui-tabular" style={{ fontSize: 24, fontWeight: 700, color: 'var(--accent-primary)' }}>
+              ₹{totalAmount.toFixed(2)}
+            </span>
           </div>
         </div>
       </div>

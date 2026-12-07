@@ -1,10 +1,20 @@
 import { useState, useEffect, useCallback } from 'react';
 import api from '../utils/api';
 import { useAuth } from '../context/AuthContext';
+import {
+  ReceiptIcon,
+  DownloadIcon,
+  AlertIcon,
+  ChevronLeftIcon,
+  ChevronRightIcon,
+} from '../components/Icons';
+import Badge from '../components/ui/Badge';
 
-const FUEL_COLORS = { Petrol: '#2b6cb0', Diesel: '#276749', CNG: '#553c9a' };
-const FUEL_BG = { Petrol: '#ebf8ff', Diesel: '#f0fff4', CNG: '#faf5ff' };
-const PM_ICONS = { cash: '💵', card: '💳', upi: '📱' };
+const getFuelBadgeVariant = (fuelName) => {
+  if (fuelName === 'Petrol') return 'primary';
+  if (fuelName === 'Diesel') return 'success';
+  return 'warning';
+};
 
 const SalesHistory = () => {
   const { isAdmin } = useAuth();
@@ -71,109 +81,168 @@ const SalesHistory = () => {
 
   return (
     <div>
-      <div style={{ marginBottom: 24 }}>
-        <h1 style={{ color: '#1a202c', fontSize: 22, fontWeight: 700, margin: 0 }}>📋 Sales History</h1>
-        <p style={{ color: '#718096', fontSize: 13, marginTop: 4 }}>View and manage all fuel sales transactions</p>
+      <div className="page-header">
+        <div>
+          <h1 className="page-title">Sales History</h1>
+          <p className="page-subtitle">View and manage all fuel sales transactions</p>
+        </div>
       </div>
 
       {/* Filters */}
-      <div style={{ background: '#fff', borderRadius: 12, padding: '16px 20px', marginBottom: 20, boxShadow: '0 2px 8px rgba(0,0,0,0.07)', display: 'flex', gap: 16, flexWrap: 'wrap', alignItems: 'flex-end' }}>
-        <div>
-          <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: '#718096', marginBottom: 4 }}>SPECIFIC DATE</label>
-          <input type="date" name="date" value={filters.date} onChange={handleFilterChange}
-            style={{ padding: '8px 12px', border: '1.5px solid #e2e8f0', borderRadius: 8, fontSize: 13, color: '#2d3748', outline: 'none' }} />
+      <div className="ui-card sales-filter-bar">
+        <div className="sales-filter-field">
+          <label htmlFor="filter-date" className="ui-label" style={{ fontSize: 11.5, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+            Specific Date
+          </label>
+          <input
+            id="filter-date"
+            type="date"
+            name="date"
+            value={filters.date}
+            onChange={handleFilterChange}
+            className="ui-input"
+            style={{ padding: '8px 10px', fontSize: 13 }}
+          />
         </div>
-        <div style={{ color: '#a0aec0', alignSelf: 'center', fontSize: 12, fontWeight: 600 }}>OR</div>
-        <div>
-          <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: '#718096', marginBottom: 4 }}>FROM DATE</label>
-          <input type="date" name="startDate" value={filters.startDate} onChange={handleFilterChange}
-            style={{ padding: '8px 12px', border: '1.5px solid #e2e8f0', borderRadius: 8, fontSize: 13, color: '#2d3748', outline: 'none' }} />
+
+        <div className="sales-filter-or">OR</div>
+
+        <div className="sales-filter-field">
+          <label htmlFor="filter-start" className="ui-label" style={{ fontSize: 11.5, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+            From Date
+          </label>
+          <input
+            id="filter-start"
+            type="date"
+            name="startDate"
+            value={filters.startDate}
+            onChange={handleFilterChange}
+            className="ui-input"
+            style={{ padding: '8px 10px', fontSize: 13 }}
+          />
         </div>
-        <div>
-          <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: '#718096', marginBottom: 4 }}>TO DATE</label>
-          <input type="date" name="endDate" value={filters.endDate} onChange={handleFilterChange}
-            style={{ padding: '8px 12px', border: '1.5px solid #e2e8f0', borderRadius: 8, fontSize: 13, color: '#2d3748', outline: 'none' }} />
+
+        <div className="sales-filter-field">
+          <label htmlFor="filter-end" className="ui-label" style={{ fontSize: 11.5, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+            To Date
+          </label>
+          <input
+            id="filter-end"
+            type="date"
+            name="endDate"
+            value={filters.endDate}
+            onChange={handleFilterChange}
+            className="ui-input"
+            style={{ padding: '8px 10px', fontSize: 13 }}
+          />
         </div>
-        <button onClick={clearFilters}
-          style={{ padding: '9px 16px', background: '#edf2f7', color: '#4a5568', border: 'none', borderRadius: 8, cursor: 'pointer', fontSize: 13, fontWeight: 600 }}>
+
+        <button
+          type="button"
+          onClick={clearFilters}
+          className="ui-button ui-button-secondary"
+          style={{ padding: '9px 14px' }}
+        >
           Clear
         </button>
-        <div style={{ marginLeft: 'auto', display: 'flex', gap: 20, alignItems: 'center' }}>
+
+        <div className="sales-filter-metrics">
           <div style={{ textAlign: 'right' }}>
-            <p style={{ color: '#718096', fontSize: 11, margin: 0 }}>SHOWING</p>
-            <p style={{ color: '#2d3748', fontSize: 16, fontWeight: 700, margin: 0 }}>{total} sales</p>
+            <p className="dash-kpi-label">Showing</p>
+            <p className="ui-tabular" style={{ color: 'var(--text-primary)', fontSize: 15.5, fontWeight: 700, margin: '2px 0 0' }}>
+              {total} sales
+            </p>
           </div>
           <div style={{ textAlign: 'right' }}>
-            <p style={{ color: '#718096', fontSize: 11, margin: 0 }}>TOTAL REVENUE</p>
-            <p style={{ color: '#1a3c5e', fontSize: 16, fontWeight: 700, margin: 0 }}>₹{totalRevenue.toFixed(2)}</p>
+            <p className="dash-kpi-label">Total Revenue</p>
+            <p className="ui-tabular" style={{ color: 'var(--accent-primary)', fontSize: 15.5, fontWeight: 700, margin: '2px 0 0' }}>
+              ₹{totalRevenue.toFixed(2)}
+            </p>
           </div>
         </div>
       </div>
 
       {error && (
-        <div style={{ background: '#fff5f5', border: '1px solid #fc8181', color: '#c53030', borderRadius: 8, padding: '10px 16px', marginBottom: 16, fontSize: 13 }}>
-          ⚠️ {error}
+        <div className="auth-alert" role="alert">
+          <AlertIcon size={16} style={{ flexShrink: 0 }} />
+          <span>{error}</span>
         </div>
       )}
 
-      <div style={{ background: '#fff', borderRadius: 12, boxShadow: '0 2px 8px rgba(0,0,0,0.07)', overflow: 'hidden' }}>
+      <div className="ui-card" style={{ overflow: 'hidden' }}>
         {loading ? (
-          <div style={{ textAlign: 'center', padding: '60px 20px', color: '#718096' }}>Loading sales...</div>
+          <div style={{ textAlign: 'center', padding: '56px 20px', color: 'var(--text-muted)', fontSize: 14 }}>
+            Loading sales...
+          </div>
         ) : sales.length === 0 ? (
-          <div style={{ textAlign: 'center', padding: '60px 20px' }}>
-            <div style={{ fontSize: 48 }}>📋</div>
-            <p style={{ color: '#718096', marginTop: 12 }}>No sales found for the selected filters.</p>
+          <div style={{ textAlign: 'center', padding: '56px 20px', color: 'var(--text-muted)' }}>
+            <div style={{ marginBottom: 10 }}>
+              <ReceiptIcon size={34} />
+            </div>
+            <p style={{ margin: 0, fontSize: 14 }}>No sales found for the selected filters.</p>
           </div>
         ) : (
-          <div style={{ overflowX: 'auto' }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
+          <div className="ui-table-wrap">
+            <table className="ui-table">
               <thead>
-                <tr style={{ background: '#f7fafc', borderBottom: '2px solid #e2e8f0' }}>
-                  {['Bill No', 'Date & Time', 'Customer', 'Vehicle', 'Fuel', 'Qty (L)', 'Rate', 'Amount', 'Payment', isAdmin && 'Staff', 'Bill'].filter(Boolean).map((h) => (
-                    <th key={h} style={{ padding: '12px 14px', textAlign: 'left', color: '#718096', fontWeight: 600, fontSize: 11, textTransform: 'uppercase', letterSpacing: 0.5 }}>{h}</th>
-                  ))}
+                <tr>
+                  {['Bill No', 'Date & Time', 'Customer', 'Vehicle', 'Fuel', 'Qty (L)', 'Rate', 'Amount', 'Payment', isAdmin && 'Staff', 'Bill']
+                    .filter(Boolean)
+                    .map((h) => (
+                      <th key={h}>{h}</th>
+                    ))}
                 </tr>
               </thead>
               <tbody>
-                {sales.map((sale, idx) => (
-                  <tr key={sale._id} style={{ borderBottom: '1px solid #f7fafc', background: idx % 2 === 0 ? '#fff' : '#fafafa' }}>
-                    <td style={{ padding: '12px 14px', color: '#2b6cb0', fontWeight: 600 }}>{sale.billNumber}</td>
-                    <td style={{ padding: '12px 14px', color: '#718096', whiteSpace: 'nowrap' }}>
-                      <div>{new Date(sale.date).toLocaleDateString('en-IN')}</div>
-                      <div style={{ fontSize: 11 }}>{new Date(sale.date).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}</div>
+                {sales.map((sale) => (
+                  <tr key={sale._id}>
+                    <td className="ui-mono" style={{ color: 'var(--accent-primary)', fontWeight: 600, fontSize: 12.5, whiteSpace: 'nowrap' }}>
+                      {sale.billNumber}
                     </td>
-                    <td style={{ padding: '12px 14px', color: '#2d3748' }}>{sale.customerName}</td>
-                    <td style={{ padding: '12px 14px', color: '#718096' }}>{sale.vehicleNumber || '—'}</td>
-                    <td style={{ padding: '12px 14px' }}>
-                      <span style={{
-                        background: FUEL_BG[sale.fuelName] || '#f7fafc',
-                        color: FUEL_COLORS[sale.fuelName] || '#2b6cb0',
-                        padding: '2px 10px', borderRadius: 20, fontSize: 11, fontWeight: 700,
-                      }}>{sale.fuelName}</span>
+                    <td className="ui-tabular" style={{ color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>
+                      <div style={{ color: 'var(--text-primary)', fontWeight: 500 }}>
+                        {new Date(sale.date).toLocaleDateString('en-IN')}
+                      </div>
+                      <div style={{ fontSize: 11.5 }}>
+                        {new Date(sale.date).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}
+                      </div>
                     </td>
-                    <td style={{ padding: '12px 14px', color: '#2d3748', fontWeight: 600 }}>{sale.quantity} L</td>
-                    <td style={{ padding: '12px 14px', color: '#718096' }}>₹{sale.pricePerLiter}</td>
-                    <td style={{ padding: '12px 14px', color: '#1a3c5e', fontWeight: 700 }}>₹{sale.totalAmount.toFixed(2)}</td>
-                    <td style={{ padding: '12px 14px' }}>
-                      <span style={{ fontSize: 14 }}>{PM_ICONS[sale.paymentMethod] || '💵'}</span>
-                      <span style={{ fontSize: 11, color: '#718096', marginLeft: 4 }}>{sale.paymentMethod?.toUpperCase()}</span>
+                    <td style={{ color: 'var(--text-primary)', fontWeight: 500 }}>
+                      {sale.customerName}
+                    </td>
+                    <td className="ui-mono" style={{ color: 'var(--text-muted)', fontSize: 12.5 }}>
+                      {sale.vehicleNumber || '—'}
+                    </td>
+                    <td>
+                      <Badge variant={getFuelBadgeVariant(sale.fuelName)}>{sale.fuelName}</Badge>
+                    </td>
+                    <td className="ui-tabular" style={{ color: 'var(--text-primary)', fontWeight: 600, whiteSpace: 'nowrap' }}>
+                      {sale.quantity} L
+                    </td>
+                    <td className="ui-tabular" style={{ color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>
+                      ₹{sale.pricePerLiter}
+                    </td>
+                    <td className="ui-tabular" style={{ color: 'var(--text-primary)', fontWeight: 700, whiteSpace: 'nowrap' }}>
+                      ₹{sale.totalAmount.toFixed(2)}
+                    </td>
+                    <td>
+                      <Badge variant="neutral">{sale.paymentMethod?.toUpperCase()}</Badge>
                     </td>
                     {isAdmin && (
-                      <td style={{ padding: '12px 14px', color: '#2d3748' }}>
+                      <td style={{ color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>
                         {sale.staffId?.name || sale.staffName || '—'}
                       </td>
                     )}
-                    <td style={{ padding: '12px 14px' }}>
+                    <td>
                       <button
+                        type="button"
                         onClick={() => handleDownloadBill(sale)}
                         disabled={downloading === sale._id}
-                        style={{
-                          background: '#ebf8ff', color: '#2b6cb0', border: 'none',
-                          borderRadius: 6, padding: '5px 10px', cursor: 'pointer',
-                          fontSize: 11, fontWeight: 600, whiteSpace: 'nowrap',
-                        }}
+                        className="ui-button ui-button-secondary ui-button-sm"
+                        aria-label={`Download PDF bill ${sale.billNumber}`}
                       >
-                        {downloading === sale._id ? '...' : '📄 PDF'}
+                        <DownloadIcon size={13} />
+                        <span>{downloading === sale._id ? '...' : 'PDF'}</span>
                       </button>
                     </td>
                   </tr>
@@ -185,27 +254,37 @@ const SalesHistory = () => {
 
         {/* Pagination */}
         {pages > 1 && (
-          <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 8, padding: '16px', borderTop: '1px solid #e2e8f0' }}>
-            <button onClick={() => setPage(page - 1)} disabled={page === 1}
-              style={{ padding: '6px 14px', border: '1px solid #e2e8f0', borderRadius: 6, cursor: page === 1 ? 'not-allowed' : 'pointer', background: '#fff', color: '#4a5568' }}>
-              ←
+          <div className="sales-pagination">
+            <button
+              type="button"
+              onClick={() => setPage(page - 1)}
+              disabled={page === 1}
+              className="ui-button ui-button-secondary ui-button-sm"
+              aria-label="Previous page"
+              style={{ padding: '6px 10px' }}
+            >
+              <ChevronLeftIcon size={15} />
             </button>
             {Array.from({ length: Math.min(pages, 7) }, (_, i) => i + 1).map((p) => (
-              <button key={p} onClick={() => setPage(p)}
-                style={{
-                  padding: '6px 12px', border: '1px solid',
-                  borderColor: p === page ? '#2b6cb0' : '#e2e8f0',
-                  borderRadius: 6, cursor: 'pointer',
-                  background: p === page ? '#2b6cb0' : '#fff',
-                  color: p === page ? '#fff' : '#4a5568',
-                  fontWeight: p === page ? 700 : 400,
-                }}>
+              <button
+                key={p}
+                type="button"
+                onClick={() => setPage(p)}
+                className={`ui-button ui-button-sm ${p === page ? 'ui-button-primary' : 'ui-button-secondary'}`}
+                style={{ minWidth: 34 }}
+              >
                 {p}
               </button>
             ))}
-            <button onClick={() => setPage(page + 1)} disabled={page === pages}
-              style={{ padding: '6px 14px', border: '1px solid #e2e8f0', borderRadius: 6, cursor: page === pages ? 'not-allowed' : 'pointer', background: '#fff', color: '#4a5568' }}>
-              →
+            <button
+              type="button"
+              onClick={() => setPage(page + 1)}
+              disabled={page === pages}
+              className="ui-button ui-button-secondary ui-button-sm"
+              aria-label="Next page"
+              style={{ padding: '6px 10px' }}
+            >
+              <ChevronRightIcon size={15} />
             </button>
           </div>
         )}

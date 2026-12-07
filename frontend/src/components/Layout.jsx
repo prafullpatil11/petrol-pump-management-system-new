@@ -1,144 +1,199 @@
-import { useState } from 'react';
-import { NavLink, useNavigate } from 'react-router-dom';
+import { useState, useEffect } from 'react';
+import { NavLink, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { useTheme } from '../context/ThemeContext';
+import {
+  DashboardIcon,
+  FuelIcon,
+  SalesIcon,
+  ReceiptIcon,
+  ReportsIcon,
+  StaffIcon,
+  MenuIcon,
+  CloseIcon,
+  SunIcon,
+  MoonIcon,
+  LogoutIcon,
+} from './Icons';
+import PPMSLogo from './PPMSLogo';
+import Badge from './ui/Badge';
 
 const navItems = [
-  { label: 'Dashboard', path: '/dashboard', icon: '📊', roles: ['admin', 'staff'] },
-  { label: 'Fuel Management', path: '/fuel', icon: '⛽', roles: ['admin'] },
-  { label: 'New Sale', path: '/sales/new', icon: '🛒', roles: ['admin', 'staff'] },
-  { label: 'Sales History', path: '/sales', icon: '📋', roles: ['admin', 'staff'] },
-  { label: 'Reports', path: '/reports', icon: '📈', roles: ['admin'] },
-  { label: 'Staff Management', path: '/staff', icon: '👥', roles: ['admin'] },
+  { label: 'Dashboard', path: '/dashboard', icon: DashboardIcon, roles: ['admin', 'staff'] },
+  { label: 'Fuel Management', path: '/fuel', icon: FuelIcon, roles: ['admin'] },
+  { label: 'New Sale', path: '/sales/new', icon: SalesIcon, roles: ['admin', 'staff'] },
+  { label: 'Sales History', path: '/sales', icon: ReceiptIcon, roles: ['admin', 'staff'] },
+  { label: 'Reports', path: '/reports', icon: ReportsIcon, roles: ['admin'] },
+  { label: 'Staff Management', path: '/staff', icon: StaffIcon, roles: ['admin'] },
 ];
 
 const Layout = ({ children }) => {
   const { user, logout, isAdmin } = useAuth();
+  const { isDark, toggleTheme } = useTheme();
   const navigate = useNavigate();
+  const location = useLocation();
   const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [mobileOpen, setMobileOpen] = useState(false);
 
   const handleLogout = () => {
     logout();
     navigate('/login');
   };
 
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const handleEsc = (e) => {
+      if (e.key === 'Escape') setMobileOpen(false);
+    };
+    document.addEventListener('keydown', handleEsc);
+    return () => document.removeEventListener('keydown', handleEsc);
+  }, [mobileOpen]);
+
+  const handleToggleSidebar = () => {
+    if (window.innerWidth <= 768) {
+      setMobileOpen((prev) => !prev);
+    } else {
+      setSidebarOpen((prev) => !prev);
+    }
+  };
+
   const visibleNav = navItems.filter((item) => item.roles.includes(user?.role));
+  const currentNav = visibleNav.find((item) => item.path === location.pathname);
+  const userInitial = user?.name ? user.name.charAt(0).toUpperCase() : 'U';
 
   return (
-    <div style={{ display: 'flex', minHeight: '100vh', background: '#f0f4f8', fontFamily: 'Segoe UI, sans-serif' }}>
+    <div className="app-shell">
+      {mobileOpen && (
+        <div
+          className="app-mobile-backdrop"
+          onClick={() => setMobileOpen(false)}
+          aria-hidden="true"
+        />
+      )}
+
       {/* Sidebar */}
-      <aside style={{
-        width: sidebarOpen ? 240 : 64,
-        background: 'linear-gradient(180deg, #1a3c5e 0%, #0f2744 100%)',
-        transition: 'width 0.25s ease',
-        display: 'flex',
-        flexDirection: 'column',
-        boxShadow: '2px 0 12px rgba(0,0,0,0.18)',
-        zIndex: 100,
-        overflow: 'hidden',
-      }}>
-        {/* Logo */}
-        <div style={{ padding: '20px 16px', borderBottom: '1px solid rgba(255,255,255,0.1)', display: 'flex', alignItems: 'center', gap: 10 }}>
-          <span style={{ fontSize: 28 }}>⛽</span>
-          {sidebarOpen && (
-            <div>
-              <div style={{ color: '#fff', fontWeight: 700, fontSize: 13, letterSpacing: 0.5 }}>PETROL PUMP</div>
-              <div style={{ color: '#90cdf4', fontSize: 10, letterSpacing: 1 }}>MANAGEMENT SYSTEM</div>
+      <aside
+        className={`app-sidebar ${!sidebarOpen ? 'collapsed' : ''} ${mobileOpen ? 'mobile-open' : ''}`.trim()}
+        aria-label="Primary Navigation"
+      >
+        <div className="app-sidebar-brand">
+          <PPMSLogo
+            variant={sidebarOpen || mobileOpen ? 'full' : 'compact'}
+            size="sm"
+            surface="dark"
+          />
+          <button
+            type="button"
+            className="app-mobile-close"
+            onClick={() => setMobileOpen(false)}
+            aria-label="Close navigation menu"
+          >
+            <CloseIcon size={18} />
+          </button>
+        </div>
+
+        <nav className="app-nav">
+          {visibleNav.map((item) => {
+            const Icon = item.icon;
+            return (
+              <NavLink
+                key={item.path}
+                to={item.path}
+                end={item.path === '/sales'}
+                onClick={() => setMobileOpen(false)}
+                title={!sidebarOpen ? item.label : undefined}
+                className={({ isActive }) => `app-nav-link ${isActive ? 'active' : ''}`.trim()}
+              >
+                <span className="app-nav-icon">
+                  <Icon size={18} />
+                </span>
+                {(sidebarOpen || mobileOpen) && <span>{item.label}</span>}
+              </NavLink>
+            );
+          })}
+        </nav>
+
+        <div className="app-sidebar-footer" style={{ justifyContent: sidebarOpen || mobileOpen ? 'flex-start' : 'center' }}>
+          <span className="app-user-avatar" aria-hidden="true">
+            {userInitial}
+          </span>
+          {(sidebarOpen || mobileOpen) && (
+            <div style={{ minWidth: 0, flex: 1 }}>
+              <div
+                style={{
+                  color: '#F8FAFC',
+                  fontSize: 13,
+                  fontWeight: 600,
+                  whiteSpace: 'nowrap',
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis',
+                }}
+              >
+                {user?.name}
+              </div>
+              <div style={{ marginTop: 3 }}>
+                <Badge variant={isAdmin ? 'primary' : 'success'}>
+                  <span style={{ textTransform: 'uppercase', fontSize: 10, letterSpacing: '0.04em' }}>
+                    {user?.role}
+                  </span>
+                </Badge>
+              </div>
             </div>
           )}
         </div>
-
-        {/* Nav */}
-        <nav style={{ flex: 1, padding: '12px 0' }}>
-          {visibleNav.map((item) => (
-            <NavLink
-              key={item.path}
-              to={item.path}
-              style={({ isActive }) => ({
-                display: 'flex',
-                alignItems: 'center',
-                gap: 12,
-                padding: '11px 18px',
-                textDecoration: 'none',
-                color: isActive ? '#fff' : '#a0c4e4',
-                background: isActive ? 'rgba(255,255,255,0.15)' : 'transparent',
-                borderLeft: isActive ? '3px solid #63b3ed' : '3px solid transparent',
-                fontSize: 13.5,
-                fontWeight: isActive ? 600 : 400,
-                transition: 'all 0.15s',
-              })}
-            >
-              <span style={{ fontSize: 17, minWidth: 22, textAlign: 'center' }}>{item.icon}</span>
-              {sidebarOpen && item.label}
-            </NavLink>
-          ))}
-        </nav>
-
-        {/* User info */}
-        {sidebarOpen && (
-          <div style={{ padding: '14px 16px', borderTop: '1px solid rgba(255,255,255,0.1)' }}>
-            <div style={{ color: '#fff', fontSize: 13, fontWeight: 600 }}>{user?.name}</div>
-            <div style={{
-              display: 'inline-block',
-              background: isAdmin ? '#2b6cb0' : '#276749',
-              color: '#fff',
-              fontSize: 10,
-              padding: '2px 8px',
-              borderRadius: 10,
-              marginTop: 3,
-              textTransform: 'uppercase',
-              letterSpacing: 0.5,
-            }}>
-              {user?.role}
-            </div>
-          </div>
-        )}
       </aside>
 
-      {/* Main content */}
-      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
-        {/* Top bar */}
-        <header style={{
-          background: '#fff',
-          borderBottom: '1px solid #e2e8f0',
-          padding: '0 24px',
-          height: 60,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          boxShadow: '0 1px 4px rgba(0,0,0,0.06)',
-        }}>
-          <button
-            onClick={() => setSidebarOpen(!sidebarOpen)}
-            style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: 20, color: '#4a5568' }}
-          >
-            ☰
-          </button>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
-            <span style={{ color: '#718096', fontSize: 13 }}>
-              {new Date().toLocaleDateString('en-IN', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
-            </span>
+      {/* Main Content */}
+      <div className="app-content-wrap">
+        <header className="app-topbar">
+          <div className="app-topbar-left">
             <button
-              onClick={handleLogout}
-              style={{
-                background: '#e53e3e',
-                color: '#fff',
-                border: 'none',
-                borderRadius: 6,
-                padding: '7px 16px',
-                cursor: 'pointer',
-                fontSize: 13,
-                fontWeight: 600,
-              }}
+              type="button"
+              onClick={handleToggleSidebar}
+              className="ui-button ui-button-ghost ui-button-sm"
+              aria-label="Toggle navigation sidebar"
+              style={{ padding: 7 }}
             >
-              Logout
+              <MenuIcon size={18} />
+            </button>
+            <h2 className="app-topbar-title">
+              {currentNav ? currentNav.label : 'Petrol Pump Management'}
+            </h2>
+          </div>
+
+          <div className="app-topbar-right">
+            <span className="app-date-pill">
+              {new Date().toLocaleDateString('en-IN', {
+                weekday: 'short',
+                year: 'numeric',
+                month: 'short',
+                day: 'numeric',
+              })}
+            </span>
+
+            <button
+              type="button"
+              onClick={toggleTheme}
+              className="ui-button ui-button-secondary ui-button-sm"
+              aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+              title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+              style={{ padding: 7 }}
+            >
+              {isDark ? <SunIcon size={16} /> : <MoonIcon size={16} />}
+            </button>
+
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="ui-button ui-button-danger ui-button-sm"
+            >
+              <LogoutIcon size={15} />
+              <span>Logout</span>
             </button>
           </div>
         </header>
 
-        {/* Page content */}
-        <main style={{ flex: 1, overflow: 'auto', padding: '24px' }}>
-          {children}
-        </main>
+        <main className="app-main">{children}</main>
       </div>
     </div>
   );

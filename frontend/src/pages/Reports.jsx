@@ -1,13 +1,35 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import {
   BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer,
   PieChart, Pie, Cell, Legend, CartesianGrid,
 } from 'recharts';
 import api from '../utils/api';
+import { useTheme } from '../context/ThemeContext';
+import {
+  ReportsIcon,
+  SalesIcon,
+  FuelIcon,
+  StaffIcon,
+  ReceiptIcon,
+  DashboardIcon,
+  AlertIcon,
+} from '../components/Icons';
+import Badge from '../components/ui/Badge';
 
-const COLORS = ['#2b6cb0', '#38a169', '#805ad5', '#d69e2e'];
+const LIGHT_COLORS = ['#B58B22', '#16A34A', '#4B6478', '#D97706'];
+const DARK_COLORS = ['#D6B442', '#22C55E', '#7E96A8', '#F59E0B'];
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const YEARS = [2023, 2024, 2025, 2026];
+
+const getFuelBadgeVariant = (fuelName) => {
+  if (fuelName === 'Petrol') return 'primary';
+  if (fuelName === 'Diesel') return 'success';
+  return 'warning';
+};
 
 const Reports = () => {
+  const { isDark } = useTheme();
   const [reportType, setReportType] = useState('monthly');
   const [report, setReport] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -21,7 +43,7 @@ const Reports = () => {
     setReportType(key);
   };
 
-  const fetchReport = async () => {
+  const fetchReport = useCallback(async () => {
     setLoading(true);
     setError('');
     setReport(null);
@@ -33,57 +55,78 @@ const Reports = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [reportType, month, year]);
 
-  useEffect(() => { fetchReport(); }, [reportType, month, year]);
+  useEffect(() => { fetchReport(); }, [fetchReport]);
 
-  const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-  const YEARS = [2023, 2024, 2025, 2026];
-
-  const tabStyle = (active) => ({
-    padding: '9px 20px',
-    border: 'none',
+  const COLORS = isDark ? DARK_COLORS : LIGHT_COLORS;
+  const gridStroke = isDark ? '#3D4549' : '#E0E2DF';
+  const axisTickColor = isDark ? '#B8C0C2' : '#737A7E';
+  const barColorPrimary = isDark ? '#D6B442' : '#B58B22';
+  const tooltipStyle = {
+    backgroundColor: isDark ? '#30363A' : '#FFFFFF',
+    border: `1px solid ${isDark ? '#3D4549' : '#E0E2DF'}`,
     borderRadius: 8,
-    cursor: 'pointer',
-    fontSize: 13,
-    fontWeight: 600,
-    background: active ? '#1a3c5e' : '#edf2f7',
-    color: active ? '#fff' : '#4a5568',
-    transition: 'all 0.15s',
-  });
+    color: isDark ? '#F1F2EF' : '#252A2E',
+    fontSize: 12.5,
+    boxShadow: 'var(--shadow-md)',
+  };
+  const cursorStyle = { fill: isDark ? 'rgba(214, 180, 66, 0.10)' : 'rgba(181, 139, 34, 0.08)' };
+
+  const tabs = [
+    { key: 'daily', label: 'Today', icon: <ReceiptIcon size={15} /> },
+    { key: 'monthly', label: 'Monthly', icon: <DashboardIcon size={15} /> },
+    { key: 'fuel', label: 'By Fuel', icon: <FuelIcon size={15} /> },
+    { key: 'staff', label: 'By Staff', icon: <StaffIcon size={15} /> },
+  ];
 
   return (
     <div>
-      <div style={{ marginBottom: 24 }}>
-        <h1 style={{ color: '#1a202c', fontSize: 22, fontWeight: 700, margin: 0 }}>📈 Reports & Analytics</h1>
-        <p style={{ color: '#718096', fontSize: 13, marginTop: 4 }}>Comprehensive sales reports and business insights</p>
+      <div className="page-header">
+        <div>
+          <h1 className="page-title">Reports &amp; Analytics</h1>
+          <p className="page-subtitle">Comprehensive sales reports and business insights</p>
+        </div>
       </div>
 
       {/* Controls */}
-      <div style={{ background: '#fff', borderRadius: 12, padding: '16px 20px', marginBottom: 20, boxShadow: '0 2px 8px rgba(0,0,0,0.07)', display: 'flex', gap: 16, flexWrap: 'wrap', alignItems: 'center' }}>
-        <div style={{ display: 'flex', gap: 8 }}>
-          {[
-            { key: 'daily', label: '📅 Today' },
-            { key: 'monthly', label: '📆 Monthly' },
-            { key: 'fuel', label: '⛽ By Fuel' },
-            { key: 'staff', label: '👥 By Staff' },
-          ].map((t) => (
-            <button key={t.key} onClick={() => handleTabChange(t.key)} style={tabStyle(reportType === t.key)}>
-              {t.label}
+      <div className="ui-card reports-controls">
+        <div className="reports-tabs" role="tablist" aria-label="Report types">
+          {tabs.map((t) => (
+            <button
+              key={t.key}
+              type="button"
+              role="tab"
+              aria-selected={reportType === t.key}
+              onClick={() => handleTabChange(t.key)}
+              className={`reports-tab-btn ${reportType === t.key ? 'active' : ''}`.trim()}
+            >
+              {t.icon}
+              <span>{t.label}</span>
             </button>
           ))}
         </div>
 
         {reportType !== 'daily' && (
-          <div style={{ display: 'flex', gap: 10, marginLeft: 'auto' }}>
-            <select value={month} onChange={(e) => setMonth(parseInt(e.target.value))}
-              style={{ padding: '8px 12px', border: '1.5px solid #e2e8f0', borderRadius: 8, fontSize: 13, outline: 'none' }}>
+          <div className="reports-date-selects">
+            <select
+              aria-label="Select month"
+              value={month}
+              onChange={(e) => setMonth(parseInt(e.target.value))}
+              className="ui-select"
+              style={{ width: 'auto', padding: '7px 12px', fontSize: 13 }}
+            >
               {MONTHS.map((m, i) => (
-                <option key={i} value={i + 1}>{m}</option>
+                <option key={m} value={i + 1}>{m}</option>
               ))}
             </select>
-            <select value={year} onChange={(e) => setYear(parseInt(e.target.value))}
-              style={{ padding: '8px 12px', border: '1.5px solid #e2e8f0', borderRadius: 8, fontSize: 13, outline: 'none' }}>
+            <select
+              aria-label="Select year"
+              value={year}
+              onChange={(e) => setYear(parseInt(e.target.value))}
+              className="ui-select"
+              style={{ width: 'auto', padding: '7px 12px', fontSize: 13 }}
+            >
               {YEARS.map((y) => <option key={y} value={y}>{y}</option>)}
             </select>
           </div>
@@ -91,60 +134,100 @@ const Reports = () => {
       </div>
 
       {error && (
-        <div style={{ background: '#fff5f5', border: '1px solid #fc8181', color: '#c53030', borderRadius: 8, padding: '10px 16px', marginBottom: 16, fontSize: 13 }}>
-          ⚠️ {error}
+        <div className="auth-alert" role="alert">
+          <AlertIcon size={16} style={{ flexShrink: 0 }} />
+          <span>{error}</span>
         </div>
       )}
 
       {loading ? (
-        <div style={{ textAlign: 'center', padding: '60px', color: '#718096' }}>Loading report...</div>
+        <div className="ui-card ui-card-padded" style={{ textAlign: 'center', padding: 60, color: 'var(--text-muted)', fontSize: 14 }}>
+          Loading report...
+        </div>
       ) : !report ? null : (
         <>
           {/* Daily Report */}
           {reportType === 'daily' && (
             <div>
-              <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap', marginBottom: 20 }}>
+              <div className="dash-kpi-grid">
                 {[
-                  { label: "Today's Sales", value: report.totalSales, icon: '🛒', color: '#2b6cb0' },
-                  { label: 'Revenue', value: `₹${(report.totalRevenue || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}`, icon: '💰', color: '#38a169' },
-                  { label: 'Liters Sold', value: `${(report.totalLiters || 0).toFixed(1)} L`, icon: '⛽', color: '#805ad5' },
+                  {
+                    label: "Today's Sales",
+                    value: report.totalSales,
+                    icon: <SalesIcon size={20} />,
+                    color: 'var(--accent-primary)',
+                    soft: 'var(--accent-soft)',
+                  },
+                  {
+                    label: 'Revenue',
+                    value: `₹${(report.totalRevenue || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}`,
+                    icon: <ReportsIcon size={20} />,
+                    color: 'var(--success)',
+                    soft: 'var(--success-soft)',
+                  },
+                  {
+                    label: 'Liters Sold',
+                    value: `${(report.totalLiters || 0).toFixed(1)} L`,
+                    icon: <FuelIcon size={20} />,
+                    color: 'var(--warning)',
+                    soft: 'var(--warning-soft)',
+                  },
                 ].map((s) => (
-                  <div key={s.label} style={{ flex: 1, minWidth: 200, background: '#fff', borderRadius: 12, padding: '20px 24px', boxShadow: '0 2px 8px rgba(0,0,0,0.07)', borderTop: `4px solid ${s.color}` }}>
-                    <div style={{ fontSize: 28 }}>{s.icon}</div>
-                    <p style={{ color: '#718096', fontSize: 12, fontWeight: 600, textTransform: 'uppercase', margin: '8px 0 4px' }}>{s.label}</p>
-                    <p style={{ color: '#1a202c', fontSize: 24, fontWeight: 700, margin: 0 }}>{s.value}</p>
+                  <div key={s.label} className="ui-card dash-kpi-card" style={{ borderTop: `3px solid ${s.color}` }}>
+                    <div style={{ minWidth: 0, flex: 1 }}>
+                      <p className="dash-kpi-label">{s.label}</p>
+                      <h3 className="dash-kpi-value ui-tabular">{s.value}</h3>
+                    </div>
+                    <span className="dash-kpi-icon" style={{ backgroundColor: s.soft, color: s.color }} aria-hidden="true">
+                      {s.icon}
+                    </span>
                   </div>
                 ))}
               </div>
 
-              <div style={{ background: '#fff', borderRadius: 12, padding: '20px 24px', boxShadow: '0 2px 8px rgba(0,0,0,0.07)' }}>
-                <h3 style={{ color: '#1a202c', fontWeight: 700, fontSize: 15, margin: '0 0 16px' }}>Today's Transactions</h3>
+              <div className="ui-card" style={{ overflow: 'hidden' }}>
+                <div className="dash-section-header" style={{ padding: '18px 22px', marginBottom: 0, borderBottom: '1px solid var(--border-subtle)' }}>
+                  <h3 className="dash-section-title">
+                    <ReceiptIcon size={17} style={{ color: 'var(--accent-primary)' }} />
+                    <span>Today&apos;s Transactions</span>
+                  </h3>
+                </div>
                 {(report.sales || []).length === 0 ? (
-                  <p style={{ color: '#a0aec0', textAlign: 'center', padding: '30px 0' }}>No sales today yet.</p>
+                  <p style={{ color: 'var(--text-muted)', textAlign: 'center', padding: '36px 20px', margin: 0, fontSize: 13.5 }}>
+                    No sales today yet.
+                  </p>
                 ) : (
-                  <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
-                    <thead>
-                      <tr style={{ borderBottom: '2px solid #e2e8f0' }}>
-                        {['Bill No', 'Customer', 'Fuel', 'Qty', 'Amount', 'Time'].map((h) => (
-                          <th key={h} style={{ padding: '8px 12px', textAlign: 'left', color: '#718096', fontWeight: 600, fontSize: 11, textTransform: 'uppercase' }}>{h}</th>
-                        ))}
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {report.sales.map((s) => (
-                        <tr key={s._id} style={{ borderBottom: '1px solid #f7fafc' }}>
-                          <td style={{ padding: '10px 12px', color: '#2b6cb0', fontWeight: 600 }}>{s.billNumber}</td>
-                          <td style={{ padding: '10px 12px' }}>{s.customerName}</td>
-                          <td style={{ padding: '10px 12px' }}>{s.fuelName}</td>
-                          <td style={{ padding: '10px 12px' }}>{s.quantity} L</td>
-                          <td style={{ padding: '10px 12px', fontWeight: 700 }}>₹{s.totalAmount.toFixed(2)}</td>
-                          <td style={{ padding: '10px 12px', color: '#718096' }}>
-                            {new Date(s.date).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}
-                          </td>
+                  <div className="ui-table-wrap">
+                    <table className="ui-table">
+                      <thead>
+                        <tr>
+                          {['Bill No', 'Customer', 'Fuel', 'Qty', 'Amount', 'Time'].map((h) => (
+                            <th key={h}>{h}</th>
+                          ))}
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
+                      </thead>
+                      <tbody>
+                        {report.sales.map((s) => (
+                          <tr key={s._id}>
+                            <td className="ui-mono" style={{ color: 'var(--accent-primary)', fontWeight: 600, fontSize: 12.5 }}>
+                              {s.billNumber}
+                            </td>
+                            <td style={{ color: 'var(--text-primary)', fontWeight: 500 }}>{s.customerName}</td>
+                            <td>
+                              <Badge variant={getFuelBadgeVariant(s.fuelName)}>{s.fuelName}</Badge>
+                            </td>
+                            <td className="ui-tabular">{s.quantity} L</td>
+                            <td className="ui-tabular" style={{ color: 'var(--text-primary)', fontWeight: 700 }}>
+                              ₹{s.totalAmount.toFixed(2)}
+                            </td>
+                            <td className="ui-tabular" style={{ color: 'var(--text-muted)' }}>
+                              {new Date(s.date).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
                 )}
               </div>
             </div>
@@ -153,34 +236,69 @@ const Reports = () => {
           {/* Monthly Report */}
           {reportType === 'monthly' && (
             <div>
-              <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap', marginBottom: 20 }}>
+              <div className="dash-kpi-grid">
                 {[
-                  { label: 'Total Sales', value: report.totalSales, icon: '🛒', color: '#2b6cb0' },
-                  { label: 'Monthly Revenue', value: `₹${(report.totalRevenue || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}`, icon: '💰', color: '#38a169' },
-                  { label: 'Liters Sold', value: `${(report.totalLiters || 0).toFixed(1)} L`, icon: '⛽', color: '#805ad5' },
+                  {
+                    label: 'Total Sales',
+                    value: report.totalSales,
+                    icon: <SalesIcon size={20} />,
+                    color: 'var(--accent-primary)',
+                    soft: 'var(--accent-soft)',
+                  },
+                  {
+                    label: 'Monthly Revenue',
+                    value: `₹${(report.totalRevenue || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}`,
+                    icon: <ReportsIcon size={20} />,
+                    color: 'var(--success)',
+                    soft: 'var(--success-soft)',
+                  },
+                  {
+                    label: 'Liters Sold',
+                    value: `${(report.totalLiters || 0).toFixed(1)} L`,
+                    icon: <FuelIcon size={20} />,
+                    color: 'var(--warning)',
+                    soft: 'var(--warning-soft)',
+                  },
                 ].map((s) => (
-                  <div key={s.label} style={{ flex: 1, minWidth: 200, background: '#fff', borderRadius: 12, padding: '20px 24px', boxShadow: '0 2px 8px rgba(0,0,0,0.07)', borderTop: `4px solid ${s.color}` }}>
-                    <div style={{ fontSize: 28 }}>{s.icon}</div>
-                    <p style={{ color: '#718096', fontSize: 12, fontWeight: 600, textTransform: 'uppercase', margin: '8px 0 4px' }}>{s.label}</p>
-                    <p style={{ color: '#1a202c', fontSize: 24, fontWeight: 700, margin: 0 }}>{s.value}</p>
+                  <div key={s.label} className="ui-card dash-kpi-card" style={{ borderTop: `3px solid ${s.color}` }}>
+                    <div style={{ minWidth: 0, flex: 1 }}>
+                      <p className="dash-kpi-label">{s.label}</p>
+                      <h3 className="dash-kpi-value ui-tabular">{s.value}</h3>
+                    </div>
+                    <span className="dash-kpi-icon" style={{ backgroundColor: s.soft, color: s.color }} aria-hidden="true">
+                      {s.icon}
+                    </span>
                   </div>
                 ))}
               </div>
 
-              <div style={{ background: '#fff', borderRadius: 12, padding: '20px 24px', boxShadow: '0 2px 8px rgba(0,0,0,0.07)' }}>
-                <h3 style={{ color: '#1a202c', fontWeight: 700, fontSize: 15, margin: '0 0 20px' }}>
-                  Daily Revenue — {MONTHS[month - 1]} {year}
-                </h3>
+              <div className="ui-card ui-card-padded">
+                <div className="dash-section-header">
+                  <h3 className="dash-section-title">
+                    <ReportsIcon size={17} style={{ color: 'var(--accent-primary)' }} />
+                    <span>Daily Revenue — {MONTHS[month - 1]} {year}</span>
+                  </h3>
+                </div>
                 {(report.breakdown || []).length === 0 ? (
-                  <p style={{ color: '#a0aec0', textAlign: 'center', padding: '40px 0' }}>No data for this period.</p>
+                  <p style={{ color: 'var(--text-muted)', textAlign: 'center', padding: '44px 0', margin: 0, fontSize: 13.5 }}>
+                    No data for this period.
+                  </p>
                 ) : (
                   <ResponsiveContainer width="100%" height={280}>
-                    <BarChart data={(report.breakdown || []).map((d) => ({ day: `Day ${d._id}`, revenue: parseFloat(d.totalRevenue.toFixed(0)), liters: parseFloat(d.totalLiters.toFixed(1)) }))}>
-                      <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
-                      <XAxis dataKey="day" tick={{ fontSize: 11 }} />
-                      <YAxis tick={{ fontSize: 11 }} />
-                      <Tooltip formatter={(v, n) => [n === 'revenue' ? `₹${v}` : `${v} L`, n === 'revenue' ? 'Revenue' : 'Liters']} />
-                      <Bar dataKey="revenue" name="revenue" fill="#2b6cb0" radius={[3, 3, 0, 0]} />
+                    <BarChart data={(report.breakdown || []).map((d) => ({
+                      day: `Day ${d._id}`,
+                      revenue: parseFloat(d.totalRevenue.toFixed(0)),
+                      liters: parseFloat(d.totalLiters.toFixed(1)),
+                    }))}>
+                      <CartesianGrid strokeDasharray="3 3" stroke={gridStroke} vertical={false} />
+                      <XAxis dataKey="day" tick={{ fontSize: 11, fill: axisTickColor }} axisLine={{ stroke: gridStroke }} tickLine={false} />
+                      <YAxis tick={{ fontSize: 11, fill: axisTickColor }} axisLine={false} tickLine={false} />
+                      <Tooltip
+                        formatter={(v, n) => [n === 'revenue' ? `₹${v}` : `${v} L`, n === 'revenue' ? 'Revenue' : 'Liters']}
+                        cursor={cursorStyle}
+                        contentStyle={tooltipStyle}
+                      />
+                      <Bar dataKey="revenue" name="revenue" fill={barColorPrimary} radius={[5, 5, 0, 0]} />
                     </BarChart>
                   </ResponsiveContainer>
                 )}
@@ -190,42 +308,94 @@ const Reports = () => {
 
           {/* Fuel-wise Report */}
           {reportType === 'fuel' && (
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
-              <div style={{ background: '#fff', borderRadius: 12, padding: '24px', boxShadow: '0 2px 8px rgba(0,0,0,0.07)' }}>
-                <h3 style={{ color: '#1a202c', fontWeight: 700, fontSize: 15, margin: '0 0 20px' }}>Revenue by Fuel Type</h3>
+            <div className="reports-two-col">
+              <div className="ui-card ui-card-padded">
+                <div className="dash-section-header">
+                  <h3 className="dash-section-title">
+                    <FuelIcon size={17} style={{ color: 'var(--accent-primary)' }} />
+                    <span>Revenue by Fuel Type</span>
+                  </h3>
+                </div>
                 {(report.breakdown || []).length === 0 ? (
-                  <p style={{ color: '#a0aec0', textAlign: 'center', padding: '40px 0' }}>No data for this period.</p>
+                  <p style={{ color: 'var(--text-muted)', textAlign: 'center', padding: '44px 0', margin: 0, fontSize: 13.5 }}>
+                    No data for this period.
+                  </p>
                 ) : (
-                  <ResponsiveContainer width="100%" height={260}>
+                  <ResponsiveContainer width="100%" height={265}>
                     <PieChart>
-                      <Pie data={report.breakdown} dataKey="totalRevenue" nameKey="_id" cx="50%" cy="50%" outerRadius={90} label={({ _id, percent }) => `${_id} ${(percent * 100).toFixed(0)}%`}>
+                      <Pie
+                        data={report.breakdown}
+                        dataKey="totalRevenue"
+                        nameKey="_id"
+                        cx="50%"
+                        cy="50%"
+                        outerRadius={84}
+                      >
                         {report.breakdown.map((_, i) => (
                           <Cell key={i} fill={COLORS[i % COLORS.length]} />
                         ))}
                       </Pie>
-                      <Tooltip formatter={(v) => [`₹${v.toFixed(2)}`, 'Revenue']} />
-                      <Legend />
+                      <Tooltip
+                        formatter={(v, name) => {
+                          const totalRev = report.breakdown.reduce((sum, item) => sum + item.totalRevenue, 0);
+                          const pct = totalRev > 0 ? ((v / totalRev) * 100).toFixed(0) : 0;
+                          return [`₹${v.toFixed(2)} (${pct}%)`, name];
+                        }}
+                        contentStyle={tooltipStyle}
+                        itemStyle={{ color: isDark ? '#F1F2EF' : '#252A2E' }}
+                      />
+                      <Legend
+                        wrapperStyle={{ fontSize: 12.5, color: axisTickColor }}
+                        formatter={(value) => {
+                          const totalRev = report.breakdown.reduce((sum, item) => sum + item.totalRevenue, 0);
+                          const item = report.breakdown.find((b) => b._id === value);
+                          const pct = totalRev > 0 && item ? ((item.totalRevenue / totalRev) * 100).toFixed(0) : 0;
+                          return `${value} (${pct}%)`;
+                        }}
+                      />
                     </PieChart>
                   </ResponsiveContainer>
                 )}
               </div>
 
-              <div style={{ background: '#fff', borderRadius: 12, padding: '24px', boxShadow: '0 2px 8px rgba(0,0,0,0.07)' }}>
-                <h3 style={{ color: '#1a202c', fontWeight: 700, fontSize: 15, margin: '0 0 20px' }}>Fuel-wise Breakdown</h3>
+              <div className="ui-card ui-card-padded">
+                <div className="dash-section-header">
+                  <h3 className="dash-section-title">
+                    <ReportsIcon size={17} style={{ color: 'var(--accent-primary)' }} />
+                    <span>Fuel-wise Breakdown</span>
+                  </h3>
+                </div>
                 {(report.breakdown || []).length === 0 ? (
-                  <p style={{ color: '#a0aec0', textAlign: 'center', padding: '60px 0' }}>No data available.</p>
+                  <p style={{ color: 'var(--text-muted)', textAlign: 'center', padding: '56px 0', margin: 0, fontSize: 13.5 }}>
+                    No data available.
+                  </p>
                 ) : (
                   <div>
                     {report.breakdown.map((fuel, i) => (
-                      <div key={fuel._id} style={{ marginBottom: 18, padding: '16px', background: '#f7fafc', borderRadius: 10, borderLeft: `4px solid ${COLORS[i % COLORS.length]}` }}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8 }}>
-                          <span style={{ fontWeight: 700, color: '#1a202c' }}>{fuel._id}</span>
-                          <span style={{ color: '#38a169', fontWeight: 700 }}>₹{fuel.totalRevenue.toFixed(2)}</span>
+                      <div
+                        key={fuel._id}
+                        className="reports-fuel-item"
+                        style={{ borderLeft: `3px solid ${COLORS[i % COLORS.length]}` }}
+                      >
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                          <Badge variant={getFuelBadgeVariant(fuel._id)}>{fuel._id}</Badge>
+                          <span className="ui-tabular" style={{ color: 'var(--success)', fontWeight: 700, fontSize: 15 }}>
+                            ₹{fuel.totalRevenue.toFixed(2)}
+                          </span>
                         </div>
-                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 8, fontSize: 12 }}>
-                          <div><span style={{ color: '#718096' }}>Sales: </span><strong>{fuel.count}</strong></div>
-                          <div><span style={{ color: '#718096' }}>Liters: </span><strong>{fuel.totalLiters.toFixed(1)} L</strong></div>
-                          <div><span style={{ color: '#718096' }}>Avg Rate: </span><strong>₹{fuel.avgPrice.toFixed(2)}</strong></div>
+                        <div className="reports-fuel-stats ui-tabular">
+                          <div>
+                            <span style={{ color: 'var(--text-muted)' }}>Sales: </span>
+                            <strong style={{ color: 'var(--text-primary)' }}>{fuel.count}</strong>
+                          </div>
+                          <div>
+                            <span style={{ color: 'var(--text-muted)' }}>Liters: </span>
+                            <strong style={{ color: 'var(--text-primary)' }}>{fuel.totalLiters.toFixed(1)} L</strong>
+                          </div>
+                          <div>
+                            <span style={{ color: 'var(--text-muted)' }}>Avg Rate: </span>
+                            <strong style={{ color: 'var(--text-primary)' }}>₹{fuel.avgPrice.toFixed(2)}</strong>
+                          </div>
                         </div>
                       </div>
                     ))}
@@ -237,48 +407,62 @@ const Reports = () => {
 
           {/* Staff-wise Report */}
           {reportType === 'staff' && (
-            <div style={{ background: '#fff', borderRadius: 12, padding: '24px', boxShadow: '0 2px 8px rgba(0,0,0,0.07)' }}>
-              <h3 style={{ color: '#1a202c', fontWeight: 700, fontSize: 15, margin: '0 0 20px' }}>
-                Staff Performance — {MONTHS[month - 1]} {year}
-              </h3>
+            <div className="ui-card" style={{ overflow: 'hidden' }}>
+              <div className="dash-section-header" style={{ padding: '18px 22px', marginBottom: 0, borderBottom: '1px solid var(--border-subtle)' }}>
+                <h3 className="dash-section-title">
+                  <StaffIcon size={17} style={{ color: 'var(--accent-primary)' }} />
+                  <span>Staff Performance — {MONTHS[month - 1]} {year}</span>
+                </h3>
+              </div>
               {(report.breakdown || []).length === 0 ? (
-                <p style={{ color: '#a0aec0', textAlign: 'center', padding: '60px 0' }}>No data for this period.</p>
+                <p style={{ color: 'var(--text-muted)', textAlign: 'center', padding: '56px 20px', margin: 0, fontSize: 13.5 }}>
+                  No data for this period.
+                </p>
               ) : (
                 <>
-                  <ResponsiveContainer width="100%" height={240}>
-                    <BarChart data={report.breakdown} layout="vertical">
-                      <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
-                      <XAxis type="number" tick={{ fontSize: 11 }} />
-                      <YAxis dataKey="staffName" type="category" tick={{ fontSize: 12 }} width={120} />
-                      <Tooltip formatter={(v) => [`₹${v}`, 'Revenue']} />
-                      <Bar dataKey="totalRevenue" fill="#2b6cb0" radius={[0, 4, 4, 0]} />
-                    </BarChart>
-                  </ResponsiveContainer>
+                  <div style={{ padding: '20px 22px 12px' }}>
+                    <ResponsiveContainer width="100%" height={240}>
+                      <BarChart data={report.breakdown} layout="vertical">
+                        <CartesianGrid strokeDasharray="3 3" stroke={gridStroke} horizontal={false} />
+                        <XAxis type="number" tick={{ fontSize: 11, fill: axisTickColor }} axisLine={{ stroke: gridStroke }} tickLine={false} />
+                        <YAxis dataKey="staffName" type="category" tick={{ fontSize: 12, fill: axisTickColor }} width={120} axisLine={false} tickLine={false} />
+                        <Tooltip formatter={(v) => [`₹${v}`, 'Revenue']} cursor={cursorStyle} contentStyle={tooltipStyle} />
+                        <Bar dataKey="totalRevenue" fill={barColorPrimary} radius={[0, 5, 5, 0]} />
+                      </BarChart>
+                    </ResponsiveContainer>
+                  </div>
 
-                  <table style={{ width: '100%', borderCollapse: 'collapse', marginTop: 20, fontSize: 13 }}>
-                    <thead>
-                      <tr style={{ background: '#f7fafc', borderBottom: '2px solid #e2e8f0' }}>
-                        {['#', 'Staff Name', 'Total Sales', 'Liters Sold', 'Revenue'].map((h) => (
-                          <th key={h} style={{ padding: '10px 14px', textAlign: 'left', color: '#718096', fontWeight: 600, fontSize: 11, textTransform: 'uppercase' }}>{h}</th>
-                        ))}
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {report.breakdown.map((s, i) => (
-                        <tr key={s.staffName} style={{ borderBottom: '1px solid #f7fafc' }}>
-                          <td style={{ padding: '12px 14px' }}>
-                            <span style={{ background: COLORS[i % COLORS.length], color: '#fff', borderRadius: '50%', width: 24, height: 24, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: 11, fontWeight: 700 }}>
-                              {i + 1}
-                            </span>
-                          </td>
-                          <td style={{ padding: '12px 14px', fontWeight: 600, color: '#2d3748' }}>{s.staffName}</td>
-                          <td style={{ padding: '12px 14px', color: '#2d3748' }}>{s.count}</td>
-                          <td style={{ padding: '12px 14px', color: '#2d3748' }}>{s.totalLiters.toFixed(1)} L</td>
-                          <td style={{ padding: '12px 14px', fontWeight: 700, color: '#38a169' }}>₹{s.totalRevenue.toFixed(2)}</td>
+                  <div className="ui-table-wrap">
+                    <table className="ui-table">
+                      <thead>
+                        <tr>
+                          {['#', 'Staff Name', 'Total Sales', 'Liters Sold', 'Revenue'].map((h) => (
+                            <th key={h}>{h}</th>
+                          ))}
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
+                      </thead>
+                      <tbody>
+                        {report.breakdown.map((s, i) => (
+                          <tr key={s.staffName}>
+                            <td>
+                              <span
+                                className="reports-rank-pill ui-tabular"
+                                style={{ backgroundColor: COLORS[i % COLORS.length] }}
+                              >
+                                {i + 1}
+                              </span>
+                            </td>
+                            <td style={{ fontWeight: 600, color: 'var(--text-primary)' }}>{s.staffName}</td>
+                            <td className="ui-tabular" style={{ color: 'var(--text-primary)' }}>{s.count}</td>
+                            <td className="ui-tabular" style={{ color: 'var(--text-primary)' }}>{s.totalLiters.toFixed(1)} L</td>
+                            <td className="ui-tabular" style={{ fontWeight: 700, color: 'var(--success)' }}>
+                              ₹{s.totalRevenue.toFixed(2)}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
                 </>
               )}
             </div>
